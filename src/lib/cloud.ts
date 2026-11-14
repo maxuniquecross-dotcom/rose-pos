@@ -80,31 +80,43 @@ export type MenuOverride = {
   updated_at: string
 }
 
-export async function pullMenu(): Promise<MenuOverride[] | 'missing' | null> {
-  if (!supabase) return null
+export async function pullMenu(userId: string): Promise<MenuOverride[] | 'missing' | null> {
+  if (!supabase || !userId) return null
   const { data } = await supabase.auth.getSession()
-  if (!data.session) return null
-  const { data: rows, error } = await supabase.from('menu_overrides').select('id, kind, payload, updated_at')
+  if (!data.session || data.session.user.id !== userId) return null
+  const { data: rows, error } = await supabase
+    .from('menu_overrides')
+    .select('id, kind, payload, updated_at')
+    .eq('user_id', userId)
   if (error) {
     const text = `${error.code ?? ''} ${error.message ?? ''}`
-    if (text.includes('PGRST205') || text.includes('menu_overrides')) return 'missing'
+    if (text.includes('PGRST205') || text.includes('user_id') || text.includes('menu_overrides')) return 'missing'
     return null
   }
   if (!rows) return null
   return rows as MenuOverride[]
 }
 
-export async function saveMenuOverride(id: string, kind: MenuOverride['kind'], payload: MenuOverride['payload'], updatedAt: string) {
-  if (!supabase) return false
+export async function saveMenuOverride(
+  userId: string | null,
+  id: string,
+  kind: MenuOverride['kind'],
+  payload: MenuOverride['payload'],
+  updatedAt: string,
+) {
+  if (!supabase || !userId) return false
   const { data } = await supabase.auth.getSession()
-  if (!data.session) return false
-  const { error } = await supabase.from('menu_overrides').upsert({ id, kind, payload, updated_at: updatedAt })
+  if (!data.session || data.session.user.id !== userId) return false
+  const { error } = await supabase.from('menu_overrides').upsert(
+    { user_id: userId, id, kind, payload, updated_at: updatedAt },
+    { onConflict: 'user_id,id' },
+  )
   return !error
 }
 
-export async function clearMenuOverride(id: string) {
+export async function clearMenuOverride(userId: string | null, id: string) {
   const updatedAt = new Date().toISOString()
-  return saveMenuOverride(id, 'gone', {}, updatedAt)
+  return saveMenuOverride(userId, id, 'gone', {}, updatedAt)
 }
 
 function newer(left?: string, right?: string) {

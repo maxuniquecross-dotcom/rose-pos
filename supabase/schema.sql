@@ -268,13 +268,24 @@ grant execute on function public.claim_device(text) to authenticated;
 grant execute on function public.touch_device(text) to authenticated;
 grant execute on function public.release_device(text) to authenticated;
 
--- Общее меню: правка названия и цены видна на всех телефонах.
+-- Личное меню: правки принадлежат логину и возвращаются после переустановки.
 create table if not exists public.menu_overrides (
-  id text primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  id text not null,
   kind text not null check (kind in ('edit', 'custom', 'gone')),
   payload jsonb not null,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
 );
+
+alter table public.menu_overrides
+  add column if not exists user_id uuid references public.profiles (id) on delete cascade;
+
+delete from public.menu_overrides where user_id is null;
+
+alter table public.menu_overrides drop constraint if exists menu_overrides_pkey;
+alter table public.menu_overrides alter column user_id set not null;
+alter table public.menu_overrides add primary key (user_id, id);
 
 alter table public.menu_overrides drop constraint if exists menu_overrides_kind_check;
 alter table public.menu_overrides
@@ -285,25 +296,30 @@ revoke all on table public.menu_overrides from anon;
 grant select, insert, update, delete on table public.menu_overrides to authenticated;
 
 drop policy if exists "читать меню" on public.menu_overrides;
-create policy "читать меню" on public.menu_overrides
-  for select to authenticated
-  using (true);
-
 drop policy if exists "добавлять меню" on public.menu_overrides;
-create policy "добавлять меню" on public.menu_overrides
-  for insert to authenticated
-  with check (true);
-
 drop policy if exists "менять меню" on public.menu_overrides;
-create policy "менять меню" on public.menu_overrides
-  for update to authenticated
-  using (true)
-  with check (true);
-
 drop policy if exists "убирать меню" on public.menu_overrides;
-create policy "убирать меню" on public.menu_overrides
+drop policy if exists "читать своё меню" on public.menu_overrides;
+drop policy if exists "добавлять своё меню" on public.menu_overrides;
+drop policy if exists "менять своё меню" on public.menu_overrides;
+drop policy if exists "убирать своё меню" on public.menu_overrides;
+
+create policy "читать своё меню" on public.menu_overrides
+  for select to authenticated
+  using (user_id = auth.uid());
+
+create policy "добавлять своё меню" on public.menu_overrides
+  for insert to authenticated
+  with check (user_id = auth.uid());
+
+create policy "менять своё меню" on public.menu_overrides
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+create policy "убирать своё меню" on public.menu_overrides
   for delete to authenticated
-  using (true);
+  using (user_id = auth.uid());
 
 do $$
 begin

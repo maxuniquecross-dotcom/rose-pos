@@ -254,8 +254,8 @@ function buildMenu() {
 
   coffee('Эспрессо', 5)
   coffee('Американо', 5)
-  coffee('Капучино', 6)
-  coffee('Латте', 6)
+  coffee('Капучино', 7)
+  coffee('Латте', 8)
   coffee('Матча латте', 7)
   coffee('Флэт уайт', 8)
   coffee('Эспрессо-тоник', 8)

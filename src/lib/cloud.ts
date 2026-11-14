@@ -80,12 +80,17 @@ export type MenuOverride = {
   updated_at: string
 }
 
-export async function pullMenu() {
+export async function pullMenu(): Promise<MenuOverride[] | 'missing' | null> {
   if (!supabase) return null
   const { data } = await supabase.auth.getSession()
   if (!data.session) return null
   const { data: rows, error } = await supabase.from('menu_overrides').select('id, kind, payload, updated_at')
-  if (error || !rows) return null
+  if (error) {
+    const text = `${error.code ?? ''} ${error.message ?? ''}`
+    if (text.includes('PGRST205') || text.includes('menu_overrides')) return 'missing'
+    return null
+  }
+  if (!rows) return null
   return rows as MenuOverride[]
 }
 

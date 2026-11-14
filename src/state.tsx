@@ -176,6 +176,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
 
   const editsRef = useRef(edits)
   const customRef = useRef(customItems)
+  const menuGap = useRef(false)
   editsRef.current = edits
   customRef.current = customItems
 
@@ -186,6 +187,15 @@ export function PosProvider({ children }: { children: ReactNode }) {
     const sync = async () => {
       const rows = await pullMenu()
       if (stop || !rows) return
+      if (rows === 'missing') {
+        if (!menuGap.current) {
+          menuGap.current = true
+          const text = 'Общее меню не включено в базе. Правка видна только на этом телефоне.'
+          setToast(text)
+          window.setTimeout(() => setToast((current) => (current === text ? '' : current)), 6000)
+        }
+        return
+      }
       const merged = mergeMenu(editsRef.current, customRef.current, rows)
       if (JSON.stringify(editsRef.current) !== JSON.stringify(merged.edits)) setEdits(merged.edits)
       if (JSON.stringify(customRef.current) !== JSON.stringify(merged.custom)) setCustomItems(merged.custom)
@@ -367,7 +377,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
         const stored = { ...item, updatedAt }
         setCustomItems((current) => [stored, ...current])
         void saveMenuOverride(item.id, 'custom', stored, updatedAt).then((shared) =>
-          notify(shared ? 'Позиция добавлена у всех' : 'Позиция добавлена в меню'),
+          notify(shared ? 'Позиция добавлена у всех' : 'Позиция добавлена только на этом телефоне'),
         )
       },
       updateMenuItem: (itemId, patch) => {
@@ -411,12 +421,12 @@ export function PosProvider({ children }: { children: ReactNode }) {
                 updatedAt,
               )
             : Promise.resolve(false)
-          void saved.then((shared) => notify(shared ? 'Блюдо обновлено у всех' : 'Блюдо обновлено'))
+          void saved.then((shared) => notify(shared ? 'Блюдо обновлено у всех' : 'Блюдо обновлено только на этом телефоне'))
         } else {
           const record = { name, price, variants, updatedAt }
           setEdits((current) => ({ ...current, [itemId]: record }))
           void saveMenuOverride(itemId, 'edit', record, updatedAt).then((shared) =>
-            notify(shared ? 'Блюдо обновлено у всех' : 'Блюдо обновлено'),
+            notify(shared ? 'Блюдо обновлено у всех' : 'Блюдо обновлено только на этом телефоне'),
           )
         }
         setCart((current) =>
@@ -458,7 +468,7 @@ export function PosProvider({ children }: { children: ReactNode }) {
           return next
         })
         void clearMenuOverride(itemId).then((shared) =>
-          notify(shared ? 'Позиция убрана у всех' : 'Позиция убрана из меню'),
+          notify(shared ? 'Позиция убрана у всех' : 'Позиция убрана только на этом телефоне'),
         )
       },
       notify,

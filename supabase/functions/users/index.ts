@@ -60,7 +60,7 @@ Deno.serve(async (request) => {
   const password = body?.password ?? ''
   const staff = body?.staff?.trim() || login
   if (login.length < 2 || login.length > 40 || /[\s@]/.test(login)) return json({ error: 'Логин: 2–40 символов, без пробелов' }, 400)
-  if (password.length < 8) return json({ error: 'Пароль от 8 символов' }, 400)
+  if (password.length < 6) return json({ error: 'Пароль от 6 символов' }, 400)
 
   const admin = createClient(url, service)
   const email = loginEmail(login)

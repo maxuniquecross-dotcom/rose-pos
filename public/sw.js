@@ -1,4 +1,4 @@
-const CACHE = 'rose-pos-v20'
+const CACHE = 'rose-pos-v21'
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting())

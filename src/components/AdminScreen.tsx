@@ -95,8 +95,8 @@ export function AdminScreen() {
     if (!person) return
     const next = window.prompt(`Новый пароль для ${person.username}`, '')
     if (!next) return
-    if (next.length < 8) {
-      setError('Пароль от 8 символов')
+    if (next.length < 6) {
+      setError('Пароль от 6 символов')
       return
     }
     const message = await call({ action: 'password', login: person.username, password: next })
@@ -152,10 +152,10 @@ export function AdminScreen() {
                 <input value={staff} onChange={(event) => setStaff(event.target.value)} placeholder="Как в смене" />
               </label>
               <label className="field">
-                Пароль
+                Пароль, от 6 символов
                 <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} />
               </label>
-              <button type="submit" className="btn primary" disabled={busy || login.trim().length < 2 || password.length < 8}>
+              <button type="submit" className="btn primary" disabled={busy || login.trim().length < 2 || password.length < 6}>
                 Добавить
               </button>
             </form>

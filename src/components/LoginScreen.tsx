@@ -40,7 +40,7 @@ export function LoginScreen() {
         />
       </label>
       {(error || auth.notice) && <p className="login-error">{error || auth.notice}</p>}
-      <button type="submit" className="btn primary" disabled={busy || login.trim().length < 2 || password.length < 8}>
+      <button type="submit" className="btn primary" disabled={busy || login.trim().length < 2 || password.length < 6}>
         {busy ? 'Входим…' : 'Войти'}
       </button>
     </form>
